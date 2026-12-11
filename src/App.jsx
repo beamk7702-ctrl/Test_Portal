@@ -967,7 +967,6 @@ function Login({ users, students, classes = [], siteContent = {}, onLogin, onReg
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
-  const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState("");
 
   function handleSubmit() {
@@ -978,7 +977,7 @@ function Login({ users, students, classes = [], siteContent = {}, onLogin, onReg
       return;
     }
     setError("");
-    onLogin(user, rememberMe);
+    onLogin(user);
   }
 
   const classOptions = [...new Set([...classes, ...students.map((s) => s.class)])];
@@ -1012,10 +1011,6 @@ function Login({ users, students, classes = [], siteContent = {}, onLogin, onReg
                 </button>
               </div>
               {error && <div className="sp-error"><AlertCircle size={16} /> {error}</div>}
-              <label className="sp-remember-row">
-                <input type="checkbox" checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)} />
-                จำรหัสผ่าน (Remember Me)
-              </label>
               <button type="button" onClick={handleSubmit} className="sp-btn-primary sp-login-submit">เข้าสู่ระบบ</button>
             </div>
             {role === "student" && (
@@ -4396,23 +4391,8 @@ export default function App() {
     return merged;
   }
 
-  async function tryRestoreSession(loadedData) {
-    try {
-      const value = await persistentGet("smudphok:session");
-      if (value) {
-        const remembered = JSON.parse(value);
-        // Re-validate against fresh data: the account must still exist with the same password
-        // (guards against a deleted account or a password that was reset since the last visit).
-        const stillValid = loadedData.users.find((u) => u.username === remembered.username && u.password === remembered.password);
-        if (stillValid) {
-          setSession(stillValid);
-          setViewMode(stillValid.role === "admin" ? "admin" : stillValid.role);
-          setView("dashboard");
-        } else {
-          persistentDelete("smudphok:session").catch(() => {});
-        }
-      }
-    } catch (e) { /* no remembered session — normal case, nothing to do */ }
+  async function tryRestoreSession() {
+    await persistentDelete("smudphok:session").catch(() => {});
   }
 
   async function load() {
@@ -4475,16 +4455,12 @@ export default function App() {
     catch (e) { console.error("Supabase save failed", e); setBackendError(e.message || String(e)); return false; }
   }
 
-  function handleLogin(user, rememberMe) {
+  function handleLogin(user) {
     setSession(user);
     setViewMode(user.role === "admin" ? "admin" : user.role);
     setImpersonateStudentId(null);
     setView("dashboard");
-    if (rememberMe) {
-      persistentSet("smudphok:session", JSON.stringify(user)).catch((e) => console.error("remember-me save failed", e));
-    } else {
-      persistentDelete("smudphok:session").catch(() => {});
-    }
+    persistentDelete("smudphok:session").catch(() => {});
   }
   function handleLogout() {
     setSession(null);
