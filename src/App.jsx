@@ -54,9 +54,9 @@ function Login({ onLogin }) {
         <label className="sp-label" htmlFor="password">รหัสผ่าน</label>
         <div className="sp-password-field">
           <input className="sp-input" id="password" name="password" type={showPw ? "text" : "password"} autoComplete="current-password" placeholder="password" required />
-                <input className="sp-input" type={showPw ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") handleSubmit(); }} placeholder="password" />
-                <button type="button" className="sp-password-toggle" onClick={() => setShowPw((v) => !v)} title={showPw ? "ซ่อนรหัสผ่าน" : "แสดงรหัสผ่าน"}>
-                  {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
+          <button type="button" className="sp-password-toggle" onClick={() => setShowPw(v => !v)} aria-label={showPw ? "ซ่อนรหัสผ่าน" : "แสดงรหัสผ่าน"}>
+            {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
+          </button>
         </div>
         {error && <div className="sp-error" role="alert"><AlertCircle size={16} /> {error}</div>}
         <button type="submit" className="sp-btn-primary sp-login-submit" disabled={busy}>{busy ? "กำลังตรวจสอบ..." : "เข้าสู่ระบบ"}</button>
