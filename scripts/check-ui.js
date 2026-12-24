@@ -13,6 +13,7 @@ try {
   const { default: App, StudentGrades, StaffGrades } = await server.ssrLoadModule("/src/App.jsx");
   const render = (component, props) => renderToStaticMarkup(React.createElement(component, props));
   const login = render(App);
+  for (const id of ["demo.student","demo.teacher","demo.admin"]) assert.ok(login.includes(id));
   assert.match(login, /สำหรับนักเรียน ครู และผู้ดูแลระบบ/);
   assert.doesNotMatch(login, /ลงทะเบียน|ส่งงาน|เช็คชื่อ|เช็กชื่อ|เข้าสู่ระบบครู/);
   const state = {
@@ -36,6 +37,8 @@ try {
     assert.match(directory, /ค้นหานักเรียน/);
     assert.match(directory, /ตัวอย่าง/);
     assert.match(directory, /ออกจากระบบ/);
+    if(role === "admin") assert.match(directory,/เพิ่มนักเรียน/);
+    else assert.doesNotMatch(directory,/เพิ่มนักเรียน/);
     assert.doesNotMatch(directory, /เพิ่มเกรด|แก้ไขเกรด|บันทึกเกรด|76\/100/);
     const selected = render(StudentGrades, { student: session.reports[0],
       management:role === "admin" ? {people:session.reports} : null });

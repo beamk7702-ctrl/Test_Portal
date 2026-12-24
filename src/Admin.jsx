@@ -1,3 +1,4 @@
+import { portal } from "./demo.js";
 import React, { useState } from "react";
 import { prepare, template, readFile } from "./imports.js";
 
@@ -59,12 +60,8 @@ export default function Admin({ person, term, people, revision, username, saved,
     pass.value = "";
     setBusy(true); setErrors([]);
     try {
-      const response = await fetch("/api/grades", {
-        method:"POST", headers:{"Content-Type":"application/json"},
-        body: JSON.stringify({ username,password,revision,demo:person.demo,
-          changes:pending.map(({op,studentId,termId,id,subject,score})=>({op,studentId,termId,id,subject,score})) }),
-        signal:AbortSignal.timeout(18000)
-      });
+      const response = await portal({username,password,revision,demo:person.demo,
+        changes:pending.map(({op,studentId,termId,id,subject,score})=>({op,studentId,termId,id,subject,score}))});
       const data = await response.json();
       if (!response.ok || data.role !== "admin") {
         setErrors([data.error || "บันทึกไม่ได้ กรุณาตรวจสอบอีกครั้ง"]); return;

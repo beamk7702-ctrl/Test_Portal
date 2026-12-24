@@ -1,3 +1,5 @@
+import Students from "./Students.jsx";
+import { portal, resetPractice } from "./demo.js";
 import Admin from "./Admin.jsx";
 import React, { useState } from "react";
 import { AlertCircle, Eye, EyeOff, LogOut, Download, Printer } from "lucide-react";
@@ -18,12 +20,7 @@ function Login({ onLogin }) {
     setShowPw(false);
     setError("");
     try {
-      const response = await fetch("/api/grades", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(Object.fromEntries(new FormData(form))),
-        signal: AbortSignal.timeout(18000),
-      });
+      const response = await portal(Object.fromEntries(new FormData(form)));
       const data = await response.json();
       if (!response.ok) {
         setError(data.error || "เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่");
@@ -63,6 +60,15 @@ function Login({ onLogin }) {
         </div>
         {error && <div className="sp-error" role="alert"><AlertCircle size={16} /> {error}</div>}
         <button type="submit" className="sp-btn-primary sp-login-submit" disabled={busy}>{busy ? "กำลังตรวจสอบ..." : "เข้าสู่ระบบ"}</button>
+        <details className="demo-login">
+          <summary>บัญชีทดลอง 3 บทบาท</summary>
+          <p>นักเรียน <b>demo.student</b><br/>ครู <b>demo.teacher</b><br/>แอดมิน <b>demo.admin</b></p>
+          <p>รหัสผ่านทดลอง <b>BTADdemo26</b></p>
+          <p>ใช้ข้อมูลสมมติเท่านั้น การทดลองจะอยู่ในแท็บนี้</p>
+          <button type="button" className="sp-btn-secondary" onClick={()=>{
+            if (window.confirm("ล้างเฉพาะข้อมูลทดลองและเริ่มต้นใหม่ในแท็บนี้?")) { resetPractice(); setError(""); }
+          }}>เริ่มการทดลองใหม่</button>
+        </details>
       </form>
     </div>
   );
@@ -308,7 +314,8 @@ export function StaffGrades({ session, onLogout, onSession }) {
   const [group, setGroup] = useState("");
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState(null);
-  const [demo, setDemo] = useState(false);
+  const [demo, setDemo] = useState(Boolean(session.practice));
+  const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const people = session.reports.filter(r => Boolean(r.demo) === demo);
   const groups = [...new Set(people.map(r => r.group).filter(Boolean))]
@@ -325,17 +332,27 @@ export function StaffGrades({ session, onLogout, onSession }) {
         <div className="sp-page-head">
           <div>
             <h1>ค้นหานักเรียน</h1>
-            <div className="sp-page-sub">{session.role === "admin" ? "ผู้ดูแลระบบ · เลือกนักเรียนเพื่อจัดการเกรด" : "ครู · ดูผลการเรียนได้อย่างเดียว"}</div>
+            <div className="sp-page-sub">{session.role === "admin" ? "ผู้ดูแลระบบ · จัดการนักเรียนและเกรด" : "ครู · ดูผลการเรียนได้อย่างเดียว"}</div>
           </div>
           <button className="sp-btn-secondary" type="button" disabled={busy} onClick={onLogout}><LogOut size={16} /> ออกจากระบบ</button>
         </div>
         <div className="sp-grade-head-actions">
-          {[false,true].map(mode => <button key={String(mode)} type="button" disabled={busy} aria-pressed={mode===demo}
+          {!session.practice && [false,true].map(mode => <button key={String(mode)} type="button" disabled={busy} aria-pressed={mode===demo}
             className={mode === demo ? "sp-btn-primary" : "sp-btn-secondary"}
-            onClick={()=>{setDemo(mode);setGroup("");setQuery("");setSelected(null);}}>
+            onClick={()=>{setMessage("");setDemo(mode);setGroup("");setQuery("");setSelected(null);}}>
             {mode ? "ข้อมูลตัวอย่าง" : "นักเรียนจริง"} ({session.reports.filter(r=>Boolean(r.demo)===mode).length})
           </button>)}
         </div>
+        {session.role === "admin" && <>
+          <Students key={JSON.stringify([demo,selected?.id,group])} session={session} demo={demo} people={people} selected={selected}
+            groups={groups} group={group} busy={busy} setBusy={setBusy}
+            saved={(data,person,adding)=>{
+              onSession({...data,username:session.username});
+              setGroup(person?.group || ""); setQuery(""); setSelected(person || null);
+              setMessage((adding?"เพิ่มนักเรียนแล้ว":"บันทึกแล้ว")+" · "+person.name+" · "+person.group+" เลขที่ "+person.number);
+            }} />
+          {message && <p role="status" style={{color:"#166645"}}>{message}</p>}
+        </>}
         <div className="sp-filters">
           <label>ระดับชั้น / กลุ่ม
             <select className="sp-select" disabled={busy} value={group} onChange={e => { setGroup(e.target.value); setSelected(null); }}>
@@ -380,6 +397,7 @@ export default function App() {
       <GlobalStyle />
       {session ? (
         <main className="sp-main">
+          {session.practice && <div className="practice-banner sp-no-print">โหมดทดลอง · {session.role==="admin"?"แอดมิน":session.role==="teacher"?"ครู":"นักเรียน"} · ใช้ข้อมูลสมมติเท่านั้น ข้อมูลจะอยู่ในแท็บนี้</div>}
           {session.role === "teacher" || session.role === "admin"
             ? <StaffGrades session={session} onLogout={logout} onSession={setSession} />
             : <StudentGrades student={session} onLogout={logout} />}
@@ -573,6 +591,13 @@ function GlobalStyle() {
       .grade-editor input { max-width:100%; }
       .grade-editor .danger, .grade-errors { color:#ad2525; }
       .grade-errors { max-height:12rem; overflow:auto; }
+      .demo-login { border-top:1px solid var(--line); margin-top:18px; padding-top:12px; font-size:.88rem; }
+      .demo-login summary { color:var(--accent); cursor:pointer; }
+      .practice-banner { padding:10px 14px; background:#fff4d5; color:#704500; border-radius:12px; margin-bottom:16px; }
+      .roster-actions { margin:16px 0 4px; }
+      .roster-form { padding:16px; border-radius:12px; background:var(--bg); margin:16px 0; }
+      .roster-form h2 { margin:0; font-size:1.1rem; }
+      .roster-form .sp-filters { grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); }
       .sp-directory { padding:clamp(16px,3vw,26px); margin-bottom:24px; background:var(--surface); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow-card); }
       .sp-filters, .sp-students { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:12px; margin:12px 0; }
       .sp-filters label { font-size:.85rem; color:var(--muted); }
