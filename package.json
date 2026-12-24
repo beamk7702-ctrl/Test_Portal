@@ -5,11 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "npm test && vite build",
+    "build": "npm test && node scripts/check-service.js && vite build",
     "test": "node --test && node scripts/check-ui.js",
     "preview": "vite preview"
   },
   "dependencies": {
+    "exceljs": "4.4.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "lucide-react": "^0.383.0"

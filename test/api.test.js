@@ -8,11 +8,11 @@ process.env.SUPABASE_URL = 'https://example.invalid';
 process.env.SUPABASE_ANON_KEY = 'mock';
 
 test('local, Vercel and Netlify return the same private report', async t => {
-  t.mock.method(globalThis, 'fetch', async () => Response.json([{
-    users: [{ role: 'student', username: 'alice', password: 'example', studentId: '1' }],
-    students: [{ id: '1', name: 'Alice' }, { id: '2', name: 'Bob' }],
+  t.mock.method(globalThis, 'fetch', async () => Response.json({
+    role: "student",
+    students: [{ id: '1', name: 'Alice' }],
     grades: [], academicYears: [], terms: []
-  }]));
+  }));
   const body = JSON.stringify({ username: 'alice', password: 'example' });
   const headers = { 'content-type': 'application/json' };
   for (const req of [Readable.from([body]), { body: JSON.parse(body) }]) {

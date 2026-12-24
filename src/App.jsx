@@ -1,3 +1,4 @@
+import Admin from "./Admin.jsx";
 import React, { useState } from "react";
 import { AlertCircle, Eye, EyeOff, LogOut, Download, Printer } from "lucide-react";
 
@@ -28,8 +29,9 @@ function Login({ onLogin }) {
         setError(data.error || "เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่");
         return;
       }
+      const username = form.elements.username.value.trim();
       form.reset();
-      onLogin(data);
+      onLogin(data.role === "admin" ? {...data, username} : data);
     } catch {
       setError("เชื่อมต่อระบบไม่ได้ กรุณาลองใหม่");
     } finally {
@@ -66,7 +68,7 @@ function Login({ onLogin }) {
   );
 }
 
-export function StudentGrades({ student, onLogout }) {
+export function StudentGrades({ student, onLogout, management, busy = false }) {
   const { terms } = student;
   const [index, setIndex] = useState(() => Math.max(0, terms.findIndex(t => t.current)));
   const selected = terms[index];
@@ -98,7 +100,7 @@ export function StudentGrades({ student, onLogout }) {
         </div>
         <div className="sp-grade-head-actions">
           <select className="sp-select" aria-label="ภาคเรียน" style={{ width: "auto" }}
-            disabled={pdfBusy || !terms.length} value={index}
+            disabled={busy || pdfBusy || !terms.length} value={index}
             onChange={e => { setIndex(Number(e.target.value)); setPdfError(""); }}>
             {!terms.length && <option value={0}>ยังไม่มีข้อมูลภาคเรียน</option>}
             {terms.map((t, i) => <option key={i} value={i}>{t.label}</option>)}
@@ -114,10 +116,12 @@ export function StudentGrades({ student, onLogout }) {
         {pdfError && <div className="sp-error" style={{ width: "100%", marginTop: "8px" }}><AlertCircle size={16} /> {pdfError}</div>}
       </div>
 
+      {management && <Admin key={selected?.id} person={student} term={selected} {...management} />}
       <div className="sp-grade-report-doc" id="grade-report-content">
         <div className="sp-report-header">
           <img src={LOGO} alt="ตราวิทยาลัย" className="sp-report-seal" />
           <div>
+            {student.demo && <strong style={{color:"#b34123"}}>ข้อมูลตัวอย่าง · ไม่ใช่ผลการเรียนจริง</strong>}
             <div className="sp-report-college-name">{student.school || SCHOOL}</div>
             <div className="sp-report-subtitle">ใบรายงานผลการเรียนรายภาคเรียน (TRANSCRIPT OF ACADEMIC RECORD)</div>
             <div className="sp-report-subtitle">{selected?.label || "ยังไม่มีข้อมูลภาคเรียน"}</div>
@@ -300,14 +304,17 @@ async function downloadElementAsPdf(elementId, fileName) {
   }
 }
 
-export function StaffGrades({ session, onLogout }) {
+export function StaffGrades({ session, onLogout, onSession }) {
   const [group, setGroup] = useState("");
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState(null);
-  const groups = [...new Set(session.reports.map(r => r.group).filter(Boolean))]
+  const [demo, setDemo] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const people = session.reports.filter(r => Boolean(r.demo) === demo);
+  const groups = [...new Set(people.map(r => r.group).filter(Boolean))]
     .sort((a, b) => String(a).localeCompare(String(b), "th", { numeric: true }));
   const search = query.trim().toLowerCase();
-  const visible = session.reports.filter(r =>
+  const visible = people.filter(r =>
     (!group || String(r.group) === group) &&
     [r.code, r.name].some(value => String(value ?? "").toLowerCase().includes(search))
   );
@@ -318,26 +325,33 @@ export function StaffGrades({ session, onLogout }) {
         <div className="sp-page-head">
           <div>
             <h1>ค้นหานักเรียน</h1>
-            <div className="sp-page-sub">{session.role === "admin" ? "ผู้ดูแลระบบ" : "ครู"} · ดูผลการเรียนได้อย่างเดียว</div>
+            <div className="sp-page-sub">{session.role === "admin" ? "ผู้ดูแลระบบ · เลือกนักเรียนเพื่อจัดการเกรด" : "ครู · ดูผลการเรียนได้อย่างเดียว"}</div>
           </div>
-          <button className="sp-btn-secondary" type="button" onClick={onLogout}><LogOut size={16} /> ออกจากระบบ</button>
+          <button className="sp-btn-secondary" type="button" disabled={busy} onClick={onLogout}><LogOut size={16} /> ออกจากระบบ</button>
+        </div>
+        <div className="sp-grade-head-actions">
+          {[false,true].map(mode => <button key={String(mode)} type="button" disabled={busy} aria-pressed={mode===demo}
+            className={mode === demo ? "sp-btn-primary" : "sp-btn-secondary"}
+            onClick={()=>{setDemo(mode);setGroup("");setQuery("");setSelected(null);}}>
+            {mode ? "ข้อมูลตัวอย่าง" : "นักเรียนจริง"} ({session.reports.filter(r=>Boolean(r.demo)===mode).length})
+          </button>)}
         </div>
         <div className="sp-filters">
           <label>ระดับชั้น / กลุ่ม
-            <select className="sp-select" value={group} onChange={e => { setGroup(e.target.value); setSelected(null); }}>
+            <select className="sp-select" disabled={busy} value={group} onChange={e => { setGroup(e.target.value); setSelected(null); }}>
               <option value="">ทุกห้อง</option>
               {groups.map(g => <option key={g} value={g}>{g}</option>)}
             </select>
           </label>
           <label>ชื่อหรือรหัสนักเรียน
-            <input className="sp-input" type="search" placeholder="ค้นหานักเรียน" autoComplete="off" value={query}
+            <input className="sp-input" type="search" placeholder="ค้นหานักเรียน" autoComplete="off" disabled={busy} value={query}
               onChange={e => { setQuery(e.target.value); setSelected(null); }} />
           </label>
         </div>
         <p className="sp-page-sub" role="status">{visible.length ? "พบนักเรียน " + visible.length + " คน" : "ไม่พบนักเรียน"}</p>
         <div className="sp-students">
           {visible.map(r => (
-            <button className="sp-person" type="button" key={session.reports.indexOf(r)}
+            <button className="sp-person" disabled={busy} type="button" key={session.reports.indexOf(r)}
               aria-pressed={selected === r} onClick={() => setSelected(r)}>
               <strong>{r.name}</strong>
               <span>{[r.code, r.group, r.number != null ? "เลขที่ " + r.number : null].filter(Boolean).join(" · ")}</span>
@@ -346,7 +360,14 @@ export function StaffGrades({ session, onLogout }) {
         </div>
         {!selected && visible.length > 0 && <p className="sp-page-sub">เลือกนักเรียนเพื่อดูใบรายงานผลการเรียน</p>}
       </section>
-      {selected && <StudentGrades key={session.reports.indexOf(selected)} student={selected} />}
+      {selected && <StudentGrades key={session.reports.indexOf(selected)} student={selected} busy={busy}
+        management={session.role === "admin" ? {
+          people, busy, setBusy, username: session.username, revision: session.revision,
+          saved: data => {
+            onSession({...data,username:session.username});
+            setSelected(data.reports.find(r=>r.id===selected.id) || null);
+          }
+        } : null} />}
     </>
   );
 }
@@ -360,7 +381,7 @@ export default function App() {
       {session ? (
         <main className="sp-main">
           {session.role === "teacher" || session.role === "admin"
-            ? <StaffGrades session={session} onLogout={logout} />
+            ? <StaffGrades session={session} onLogout={logout} onSession={setSession} />
             : <StudentGrades student={session} onLogout={logout} />}
         </main>
       ) : <Login onLogin={setSession} />}
@@ -543,6 +564,15 @@ function GlobalStyle() {
       .sp-report-sign-line .line { border-top:none; border-bottom:1px solid currentColor; }
       .sp-pdf-export-mode, .sp-pdf-export-mode * { box-sizing:border-box; }
       .sp-pdf-export-mode .sp-report-sign-line .line { border-top:none !important; }
+      .grade-editor h2 { margin:0; font-size:1.13rem; }
+      .grade-editor .sp-report-table td:nth-child(2) { width:auto; }
+      .grade-editor .sp-report-table { margin-bottom:14px; }
+      .grade-editor details { margin-top:18px; border-top:1px solid var(--line); padding-top:14px; }
+      .grade-editor summary { cursor:pointer; color:var(--accent); font-weight:600; }
+      .grade-editor .sp-grade-head-actions { margin-top:12px; }
+      .grade-editor input { max-width:100%; }
+      .grade-editor .danger, .grade-errors { color:#ad2525; }
+      .grade-errors { max-height:12rem; overflow:auto; }
       .sp-directory { padding:clamp(16px,3vw,26px); margin-bottom:24px; background:var(--surface); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow-card); }
       .sp-filters, .sp-students { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:12px; margin:12px 0; }
       .sp-filters label { font-size:.85rem; color:var(--muted); }

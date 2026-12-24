@@ -1,4 +1,5 @@
 {
+  "installCommand": "npm install --no-audit --no-fund",
   "framework": null,
   "buildCommand": "npm run build",
   "outputDirectory": "dist"

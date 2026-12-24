@@ -19,7 +19,7 @@ export default async function grades(req, res) {
       req.setEncoding('utf8');
       for await (const chunk of req) {
         body += chunk;
-        if (body.length > 8192) return res.writeHead(413).end('{}');
+        if (body.length > 350000) return res.writeHead(413).end('{}');
       }
     }
     const [status, data] = await lookup(typeof body === 'string' ? JSON.parse(body) : body);
