@@ -35,11 +35,26 @@ const mean = (points, units) => units ? (points / units).toFixed(2) : '—';
 
 export function reportFor(state, username, password) {
   const login = username.trim().toLowerCase();
-  const account = state.users.find(u => u.role === 'student' && u.password === password &&
-    login && password && [u.username, u.email].some(value => value?.toLowerCase() === login));
-  if (!account?.studentId) return null;
-  const student = state.students.find(s => s.id === account.studentId);
-  if (!student) return null;
+  if (!login || !password) return null;
+  // Only the stored account can grant staff access. Reject ambiguous identifiers.
+  const matches = state.users.filter(u => [u.username, u.email].some(
+    value => typeof value === 'string' && value.trim().toLowerCase() === login
+  ));
+  if (matches.length !== 1 || matches[0].password !== password) return null;
+  const account = matches[0];
+  const students = state.students.filter(s => s.id != null && s.id !== '');
+  if (account.role === 'teacher' || account.role === 'admin') {
+    return {
+      role: account.role,
+      reports: students.map(s => transcript(state, s))
+    };
+  }
+  if (account.role !== 'student') return null;
+  const student = students.find(s => s.id === account.studentId);
+  return student ? transcript(state, student) : null;
+}
+
+function transcript(state, student) {
 
   const years = new Map(state.academicYears.map(y => [y.id, String(y.label)]));
   const year = term => years.get(term.academicYearId) || '—';
@@ -84,7 +99,7 @@ export async function lookup(body) {
   }
   try {
     const result = reportFor(await readState(), username, password);
-    return result ? [200, result] : [401, { error: 'ชื่อผู้ใช้หรือรหัสผ่านของนักเรียนไม่ถูกต้อง' }];
+    return result ? [200, result] : [401, { error: 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง' }];
   } catch {
     return [503, { error: 'โหลดผลการเรียนไม่ได้ กรุณาลองอีกครั้งในภายหลัง' }];
   }

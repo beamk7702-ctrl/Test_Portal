@@ -27,7 +27,7 @@ process.env.SUPABASE_ANON_KEY = 'mock';
 
 test('only linked student accounts with matching credentials', () => {
   assert.equal(reportFor(state, 'p', 'wrong'), null);
-  assert.equal(reportFor(state, 'staff', 'pass'), null);
+  assert.equal(reportFor(state, 'staff', 'wrong'), null);
   assert.equal(reportFor({ ...state, students: [] }, 'p', 'pass'), null);
   const report = reportFor(state, ' P@Test.example ', 'pass');
   assert.doesNotMatch(JSON.stringify(report), /private|pass|@test/);
@@ -58,4 +58,37 @@ test('read-only request and failure without demo fallback', async t => {
   assert.equal((await lookup({ ...input, password: 'wrong' }))[0], 401);
   request.mock.mockImplementation(async () => Response.json([]));
   assert.equal((await lookup(input))[0], 503);
+});
+
+test('staff can read every transcript, including students without accounts, with no private fields', () => {
+  for (const role of ['teacher', 'admin']) {
+    const snapshot = { ...state,
+      users: [{ username: 'staff', role, password: 'mock', email: 'staff@example.invalid' }],
+      students: [...state.students, { id: 'other', name: 'Second', phone: 'hidden' }]
+    };
+    const before = JSON.stringify(snapshot);
+    const session = reportFor(snapshot, ' STAFF@example.invalid ', 'mock');
+    assert.equal(session.role, role);
+    assert.deepEqual(session.reports.map(r => r.name), ['Example', 'Second']);
+    assert.equal(session.reports[1].terms[2].rows[0].score, 51);
+    assert.equal(session.reports[0].terms[2].rows.length, 1);
+    assert.doesNotMatch(JSON.stringify(session), /password|email|phone|hidden|mock/);
+    assert.equal(JSON.stringify(snapshot), before);
+  }
+});
+
+test('client cannot choose role, alter scores or request a different student', async t => {
+  const request = t.mock.method(globalThis, 'fetch', async () => Response.json([state]));
+  const [status, result] = await lookup({
+    username: 'p', password: 'pass', role: 'admin', studentId: 'other', score: 100
+  });
+  assert.equal(status, 200);
+  assert.equal(result.name, 'Example');
+  assert.equal(result.terms[2].rows[0].score, 80);
+  assert.equal(result.reports, undefined);
+  assert.equal(request.mock.calls[0].arguments[1].method || 'GET', 'GET');
+  for (const role of ['guest', undefined]) {
+    assert.equal(reportFor({ ...state, users: [{ ...state.users[0], role }] }, 'p', 'pass'), null);
+  }
+  assert.equal(reportFor({ ...state, users: [...state.users, { username: 'p', role: 'admin', password: 'pass' }] }, 'p', 'pass'), null);
 });

@@ -48,7 +48,8 @@ function Login({ onLogin }) {
             <div className="sp-brand-project">Web-Based Student Grade Reporting System</div>
           </div>
         </div>
-        <h1>เข้าสู่ระบบนักเรียน</h1>
+        <h1>เข้าสู่ระบบ</h1>
+        <div className="sp-page-sub">สำหรับนักเรียน ครู และผู้ดูแลระบบ</div>
         <label className="sp-label" htmlFor="username">ชื่อผู้ใช้ หรือ อีเมล (Username or Email)</label>
         <input className="sp-input" id="username" name="username" autoComplete="username" autoCapitalize="none" placeholder="username หรือ email" required />
         <label className="sp-label" htmlFor="password">รหัสผ่าน</label>
@@ -108,7 +109,7 @@ export function StudentGrades({ student, onLogout }) {
           <button className="sp-btn-secondary" type="button" disabled={!selected} onClick={() => window.print()}>
             <Printer size={16} /> <span>พิมพ์เอกสาร</span>
           </button>
-          <button className="sp-btn-secondary" type="button" onClick={onLogout} disabled={pdfBusy}><LogOut size={16} /> ออกจากระบบ</button>
+          {onLogout && <button className="sp-btn-secondary" type="button" onClick={onLogout} disabled={pdfBusy}><LogOut size={16} /> ออกจากระบบ</button>}
         </div>
         {pdfError && <div className="sp-error" style={{ width: "100%", marginTop: "8px" }}><AlertCircle size={16} /> {pdfError}</div>}
       </div>
@@ -299,16 +300,70 @@ async function downloadElementAsPdf(elementId, fileName) {
   }
 }
 
+export function StaffGrades({ session, onLogout }) {
+  const [group, setGroup] = useState("");
+  const [query, setQuery] = useState("");
+  const [selected, setSelected] = useState(null);
+  const groups = [...new Set(session.reports.map(r => r.group).filter(Boolean))]
+    .sort((a, b) => String(a).localeCompare(String(b), "th", { numeric: true }));
+  const search = query.trim().toLowerCase();
+  const visible = session.reports.filter(r =>
+    (!group || String(r.group) === group) &&
+    [r.code, r.name].some(value => String(value ?? "").toLowerCase().includes(search))
+  );
+
+  return (
+    <>
+      <section className="sp-directory sp-no-print" aria-label="รายชื่อนักเรียน">
+        <div className="sp-page-head">
+          <div>
+            <h1>ค้นหานักเรียน</h1>
+            <div className="sp-page-sub">{session.role === "admin" ? "ผู้ดูแลระบบ" : "ครู"} · ดูผลการเรียนได้อย่างเดียว</div>
+          </div>
+          <button className="sp-btn-secondary" type="button" onClick={onLogout}><LogOut size={16} /> ออกจากระบบ</button>
+        </div>
+        <div className="sp-filters">
+          <label>ระดับชั้น / กลุ่ม
+            <select className="sp-select" value={group} onChange={e => { setGroup(e.target.value); setSelected(null); }}>
+              <option value="">ทุกห้อง</option>
+              {groups.map(g => <option key={g} value={g}>{g}</option>)}
+            </select>
+          </label>
+          <label>ชื่อหรือรหัสนักเรียน
+            <input className="sp-input" type="search" placeholder="ค้นหานักเรียน" autoComplete="off" value={query}
+              onChange={e => { setQuery(e.target.value); setSelected(null); }} />
+          </label>
+        </div>
+        <p className="sp-page-sub" role="status">{visible.length ? "พบนักเรียน " + visible.length + " คน" : "ไม่พบนักเรียน"}</p>
+        <div className="sp-students">
+          {visible.map(r => (
+            <button className="sp-person" type="button" key={session.reports.indexOf(r)}
+              aria-pressed={selected === r} onClick={() => setSelected(r)}>
+              <strong>{r.name}</strong>
+              <span>{[r.code, r.group, r.number != null ? "เลขที่ " + r.number : null].filter(Boolean).join(" · ")}</span>
+            </button>
+          ))}
+        </div>
+        {!selected && visible.length > 0 && <p className="sp-page-sub">เลือกนักเรียนเพื่อดูใบรายงานผลการเรียน</p>}
+      </section>
+      {selected && <StudentGrades key={session.reports.indexOf(selected)} student={selected} />}
+    </>
+  );
+}
+
 export default function App() {
-  const [student, setStudent] = useState(null);
+  const [session, setSession] = useState(null);
+  const logout = () => setSession(null);
   return (
     <div className="sp-app">
       <GlobalStyle />
-      {student ? (
+      {session ? (
         <main className="sp-main">
-          <StudentGrades student={student} onLogout={() => setStudent(null)} />
+          {session.role === "teacher" || session.role === "admin"
+            ? <StaffGrades session={session} onLogout={logout} />
+            : <StudentGrades student={session} onLogout={logout} />}
         </main>
-      ) : <Login onLogin={setStudent} />}
+      ) : <Login onLogin={setSession} />}
     </div>
   );
 }
@@ -488,6 +543,15 @@ function GlobalStyle() {
       .sp-report-sign-line .line { border-top:none; border-bottom:1px solid currentColor; }
       .sp-pdf-export-mode, .sp-pdf-export-mode * { box-sizing:border-box; }
       .sp-pdf-export-mode .sp-report-sign-line .line { border-top:none !important; }
+      .sp-directory { padding:clamp(16px,3vw,26px); margin-bottom:24px; background:var(--surface); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow-card); }
+      .sp-filters, .sp-students { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:12px; margin:12px 0; }
+      .sp-filters label { font-size:.85rem; color:var(--muted); }
+      .sp-filters :is(input,select) { display:block; margin-top:5px; }
+      .sp-students { max-height:290px; overflow-y:auto; padding:3px; }
+      .sp-person { padding:12px; border:1px solid var(--line); border-radius:10px; background:var(--surface); text-align:left; color:var(--ink); font:inherit; cursor:pointer; overflow-wrap:anywhere; }
+      .sp-person span { display:block; font-size:.8rem; margin-top:4px; color:var(--muted); }
+      .sp-person:hover, .sp-person[aria-pressed=true] { border-color:var(--accent); background:#eff3ff; color:var(--accent); }
+      .sp-person[aria-pressed=true] { box-shadow:inset 3px 0 var(--accent); }
       @media screen and (max-width:860px) {
         .sp-main { padding:18px 12px; }
         .sp-login-card { padding:26px 22px; }

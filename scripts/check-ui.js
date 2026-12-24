@@ -10,10 +10,10 @@ const server = await createServer({
   appType: "custom"
 });
 try {
-  const { default: App, StudentGrades } = await server.ssrLoadModule("/src/App.jsx");
+  const { default: App, StudentGrades, StaffGrades } = await server.ssrLoadModule("/src/App.jsx");
   const render = (component, props) => renderToStaticMarkup(React.createElement(component, props));
   const login = render(App);
-  assert.match(login, /เข้าสู่ระบบนักเรียน/);
+  assert.match(login, /สำหรับนักเรียน ครู และผู้ดูแลระบบ/);
   assert.doesNotMatch(login, /ลงทะเบียน|ส่งงาน|เช็คชื่อ|เช็กชื่อ|เข้าสู่ระบบครู/);
   const state = {
     users: [{ username: "demo", password: "mock", role: "student", studentId: "a" }],
@@ -30,6 +30,17 @@ try {
   }
   assert.doesNotMatch(report, /<input|<textarea|ส่งงาน|บันทึกเกรด/);
   assert.match(render(StudentGrades, { student: { ...student, terms: [] } }), /ยังไม่มีข้อมูลภาคเรียน/);
+  for (const role of ["teacher", "admin"]) {
+    const session = reportFor({ ...state, users: [{ username: "staff", password: "mock", role }] }, "staff", "mock");
+    const directory = render(StaffGrades, { session });
+    assert.match(directory, /ค้นหานักเรียน/);
+    assert.match(directory, /ตัวอย่าง/);
+    assert.match(directory, /ออกจากระบบ/);
+    assert.doesNotMatch(directory, /เพิ่มเกรด|แก้ไขเกรด|บันทึกเกรด|76\/100/);
+    const selected = render(StudentGrades, { student: session.reports[0] });
+    assert.match(selected, /76\/100/);
+    assert.doesNotMatch(selected, /<input|<textarea|บันทึกเกรด/);
+  }
   console.log("Login, read-only transcript and empty term render passed.");
 } finally {
   await server.close();
