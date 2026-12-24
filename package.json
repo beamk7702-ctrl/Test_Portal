@@ -1,12 +1,21 @@
 {
   "name": "school-portal",
-  "version": "0.1.0",
   "private": true,
+  "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "node server/local.js",
-    "build": "node server/build.js",
-    "preview": "node server/local.js dist",
-    "test": "node --test"
+    "dev": "vite",
+    "build": "npm test && vite build",
+    "test": "node --test && node scripts/check-ui.js",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "lucide-react": "^0.383.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.1",
+    "vite": "^5.4.0"
   }
 }
