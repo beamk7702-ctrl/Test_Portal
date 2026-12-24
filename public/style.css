@@ -1,0 +1,66 @@
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { margin: 0; color: #192e49; background: #f2f6fa; font: 16px/1.6 "Leelawadee UI", Tahoma, sans-serif }
+.wrap { width: min(960px, 92%); margin: auto }
+header { background: #132d50; color: white; border-bottom: 4px solid #e6b650 }
+.brand, .toolbar { display: flex; align-items: center; gap: 16px; padding: 20px 0 }
+.brand img { border-radius: 50%; background: white; object-fit: contain }
+.brand div { flex: 1 }
+small { display: block; color: #53667e; margin-top: 14px }
+.brand small { color: #d3e1f1; margin: 0 }
+form, section { border-radius: 18px; background: white; box-shadow: 0 10px 40px #132d5010; padding: clamp(18px, 4vw, 38px); margin: 32px auto }
+form { max-width: 440px; margin-top: clamp(36px, 10vh, 120px) }
+h1, h2, p { margin: 0 }
+h1 { font-size: 1.6rem; margin-right: auto }
+h2 { font-size: 1.14rem; overflow-wrap: anywhere }
+label { display: block; margin: 18px 0 5px }
+button, input, select { font: inherit; color: inherit; border: 1px solid #c6d2de; border-radius: 9px; padding: 10px 14px; background: white; max-width: 100% }
+button, select { cursor: pointer }
+button:hover { background: #e6eef8 }
+:focus-visible { outline: 3px solid #dc9327; outline-offset: 2px }
+#title:focus { outline: none }
+input, form .primary { width: 100% }
+.primary { color: white; background: #17559d; border-color: transparent; font-weight: bold }
+.primary:hover { background: #133e76 }
+.primary:disabled { opacity: .65; cursor: wait }
+.password { position: relative }
+#password { padding-right: 74px }
+#toggle { position: absolute; right: 1px; top: 1px; border: 0; color: #17559d }
+#error { color: #a42430; margin: 22px 0 }
+#logout { color: white; background: transparent; padding: 7px 12px; font-size: .9rem }
+#logout:hover { background: #ffffff22 }
+.toolbar { padding-top: 0; flex-wrap: wrap }
+#info { color: #53667e; overflow-wrap: anywhere }
+#period { padding-top: 18px; border-top: 1px solid #dae3ec; margin-top: 20px }
+dl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 16px 0 24px }
+dl div { border-radius: 12px; background: #eff4fa; padding: 14px }
+dl div:first-child { background: #16487f; color: white }
+dt { font-size: .9rem }
+dd { margin: 0; font-size: 1.65rem; font-weight: bold }
+table { width: 100%; border-collapse: collapse; text-align: center }
+th, td { padding: 12px; border-bottom: 1px solid #dae3ec }
+th { background: #eff4fa; font-size: .92rem; line-height: 1.4 }
+td:last-child { font-weight: bold; color: #17559d }
+th:first-child, td:first-child { text-align: left; width: 52%; overflow-wrap: anywhere }
+#empty { padding: 32px 0; text-align: center; color: #53667e }
+@media (max-width: 700px) {
+  .brand, .toolbar { gap: 10px }
+  .brand img { width: 40px; height: 40px }
+  .brand, table { font-size: .88rem }
+  section { margin: 16px auto }
+  .toolbar h1, select { width: 100% }
+  dl { grid-template-columns: repeat(2, 1fr); gap: 8px }
+  dl div { padding: 10px }
+  th, td { padding: 10px 4px }
+  th { font-size: .8rem }
+  th:first-child, td:first-child { width: 42% }
+}
+@media print {
+  header, body, .brand small, dl div:first-child { background: white; color: black }
+  .wrap { width: 100% }
+  section { padding: 0; margin: 16px 0; box-shadow: none }
+  #logout, #print, select { display: none }
+  dl { grid-template-columns: repeat(4, 1fr) }
+  dl div { border: 1px solid #ccc }
+  tr, dl { break-inside: avoid }
+}
