@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ผลการเรียน | BTAD</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/main.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap brand">
+      <img src="/seal.jpg" width="58" height="58" alt="">
+      <div><strong id="school">วิทยาลัยอาชีวศึกษาเทคนิคบริหารธุรกิจกรุงเทพ</strong>
+        <small>ระบบแสดงผลการเรียน</small>
+      </div>
+      <button id="logout" hidden>ออกจากระบบ</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <form id="login" method="post" action="/api/grades">
+      <h1>เข้าสู่ระบบนักเรียน</h1>
+      <label for="username">ชื่อผู้ใช้หรืออีเมล</label>
+      <input id="username" name="username" autocomplete="username" autocapitalize="none" required>
+      <label for="password">รหัสผ่าน</label>
+      <div class="password">
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+        <button id="toggle" type="button" aria-label="แสดงรหัสผ่าน" aria-pressed="false">แสดง</button>
+      </div>
+      <p id="error" role="alert"></p>
+      <button class="primary" id="submit">ดูผลการเรียน</button>
+    </form>
+    <section id="report" hidden>
+      <div class="toolbar">
+        <h1 tabindex="-1" id="title">ผลการเรียน</h1>
+        <select aria-label="ภาคเรียน" id="term"></select>
+        <button class="primary" id="print">พิมพ์ / บันทึก PDF</button>
+      </div>
+      <h2 id="name"></h2>
+      <p id="info"></p>
+      <div aria-live="polite">
+        <h2 id="period"></h2>
+        <dl id="summary"></dl>
+        <table hidden>
+          <thead><tr><th>รายวิชา</th><th>หน่วยกิต</th><th>คะแนน<br>เต็ม 100</th><th>เกรด</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p id="empty"></p>
+        <small id="note">คำนวณเฉพาะวิชาที่มีคะแนน โดยนับวิชาละ 3 หน่วยกิต ยอดสะสมรวมถึงภาคเรียนที่เลือก</small>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
