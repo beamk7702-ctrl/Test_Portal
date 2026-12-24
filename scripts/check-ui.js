@@ -24,7 +24,7 @@ try {
     grades: [{ studentId: "a", score: 76, subject: "ภาษาไทย", termId: 1 }]
   };
   const student = reportFor(state, "demo", "mock");
-  const report = render(StudentGrades, { student });
+  const report = render(StudentGrades, { student, onLogout: () => {} });
   for (const text of ["ภาษาไทย", "76/100", "3.50", "ดาวน์โหลด PDF", "พิมพ์เอกสาร", "ออกจากระบบ"]) {
     assert.ok(report.includes(text), text);
   }
@@ -32,7 +32,7 @@ try {
   assert.match(render(StudentGrades, { student: { ...student, terms: [] } }), /ยังไม่มีข้อมูลภาคเรียน/);
   for (const role of ["teacher", "admin"]) {
     const session = reportFor({ ...state, users: [{ username: "staff", password: "mock", role }] }, "staff", "mock");
-    const directory = render(StaffGrades, { session });
+    const directory = render(StaffGrades, { session, onLogout: () => {} });
     assert.match(directory, /ค้นหานักเรียน/);
     assert.match(directory, /ตัวอย่าง/);
     assert.match(directory, /ออกจากระบบ/);
