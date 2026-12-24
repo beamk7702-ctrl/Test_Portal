@@ -42,7 +42,7 @@ test("authorization is server-derived, unknown fields are ignored, stale writes 
   const edit={...login,demo:false,revision:"v1",changes:[{op:"delete",id:"one"}]};
   assert.equal((await lookup(edit))[0],403);
   for (const [error,status] of Object.entries({auth:401,denied:403,locked:403,conflict:409,duplicate:409,invalid:400,service:503})) {
-    mock.mockImplementation(async()=>Response.json({error}));
+    mock.mock.mockImplementation(async()=>Response.json({error}));
     assert.equal((await lookup(edit))[0],status);
   }
 });
