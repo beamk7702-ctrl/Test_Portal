@@ -314,7 +314,8 @@ export function StaffGrades({ session, onLogout, onSession }) {
   const [group, setGroup] = useState("");
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState(null);
-  const [demo, setDemo] = useState(Boolean(session.practice));
+  const [demo, setDemo] = useState(() => Boolean(session.practice) ||
+    (session.reports.length > 0 && session.reports.every(r => r.demo)));
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const people = session.reports.filter(r => Boolean(r.demo) === demo);

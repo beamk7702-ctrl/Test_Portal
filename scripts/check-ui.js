@@ -35,6 +35,8 @@ try {
     const session = present({ ...state, role });
     const directory = render(StaffGrades, { session, onLogout: () => {} });
     assert.match(directory, /ค้นหานักเรียน/);
+    const onlyExamples = render(StaffGrades, {session:{...session, reports:session.reports.map(r=>({...r,name:"RosterExample",demo:true}))},onLogout:()=>{}});
+    assert.match(onlyExamples,/RosterExample/);
     assert.match(directory, /ตัวอย่าง/);
     assert.match(directory, /ออกจากระบบ/);
     if(role === "admin") assert.match(directory,/เพิ่มนักเรียน/);

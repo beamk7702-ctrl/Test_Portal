@@ -62,7 +62,7 @@ export default function Students({ session, selected, people, groups, group, dem
       <div className="sp-filters">
         <label>รหัสนักเรียน
           <input className="sp-input" name="code" required defaultValue={adding?"":selected.code} readOnly={!adding}
-            maxLength={40} pattern={adding?"[a-zA-Z0-9_.\\-]+":undefined} placeholder={demo?"DEMO06":"เช่น 00125"}/>
+            maxLength={40} pattern={adding?"[a-zA-Z0-9_.\\-]+":undefined} placeholder={demo?"DEMO111":"เช่น 00125"}/>
         </label>
         <label>ชื่อ-นามสกุล<input className="sp-input" name="studentName" required maxLength={140} defaultValue={adding?"":selected.name}/></label>
         <label>ห้องเรียน
