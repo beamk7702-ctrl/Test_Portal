@@ -2,7 +2,9 @@ import { present } from "./transcript.js";
 
 // These public practice identities are local-only. They never authenticate to the database.
 const roles = new Map([["demo.student","student"],["demo.teacher","teacher"],["demo.admin","admin"]]);
-const storageKey = "btad.practice.v1";
+const storageKey = "btad.practice.v2";
+// Retire only the earlier practice roster. Leave unrelated session data alone.
+try { sessionStorage.removeItem("btad.practice.v1"); } catch {}
 let memory;
 export function resetPractice() {
   memory = null;
@@ -15,13 +17,25 @@ function practiceState() {
     const cached = sessionStorage.getItem(storageKey);
     if (cached) return JSON.parse(cached);
   } catch {}
-  const students = Array.from({length:5},(_,i)=>({
-    id:"sample-"+i, studentCode:"DEMO0"+(i+1), name:"นักเรียนตัวอย่าง "+(i+1),
-    class:i < 3 ? "ห้องทดลอง 1" : "ห้องทดลอง 2", number:i+1, demo:true
+  const examples = [
+    ["กานต์ แสงอรุณ", [85, 72, 91]],
+    ["ณิชา ใจมั่น", [65, 79.5, 82]],
+    ["ธันวา วงศ์วารี", [54, 60, 77]],
+    ["ปุณณ์ รุ่งเรือง", [90, 95, 100]],
+    ["เมธา ฟ้าใส", [69, 50, 84]],
+    ["พลอย ชื่นบาน", [75, 84, 88]],
+    ["วายุ ดวงดี", [61, 74, 80]],
+    ["ศิริน นทีทอง", [88, 92, 78]],
+    ["อิงฟ้า ใจงาม", [72, 83, 95]],
+    ["ภูมิ ต้นกล้า", [95, 89, 93]],
+  ];
+  const students = examples.map(([name],i)=>({
+    id:"practice-"+(101+i), studentCode:"DEMO"+(101+i), name,
+    class:i < 5 ? "ห้องทดลอง 1" : "ห้องทดลอง 2", number:(i%5)+1, demo:true
   }));
   const grades = students.flatMap((s,i)=>["ภาษาไทย","คณิตศาสตร์","คอมพิวเตอร์"].map((subject,j)=>({
     id:s.id+"-"+j, studentId:s.id, termId:"t2", subject,
-    score:[80,72,91,65,79.5,82,54,60,77,90,95,100,0,50,84][3*i+j]
+    score:examples[i][1][j]
   })));
   return {revision:"0",students,grades,academicYears:[{id:"y",label:"2569"}],
     terms:[{id:"t1",academicYearId:"y",termNumber:1,status:"closed"},

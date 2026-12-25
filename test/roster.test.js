@@ -9,8 +9,11 @@ test("three demo identities share only synthetic data and never call the network
   const password="BTADdemo26";
   const open=async role=>(await portal({username:"demo."+role,password})).json();
   const staff=await open("admin");
-  assert.equal(staff.reports.length,5);
+  assert.equal(staff.reports.length,10);
   assert.ok(staff.reports.every(r=>r.demo));
+  assert.deepEqual(staff.reports.map(r=>r.code),Array.from({length:10},(_,i)=>"DEMO"+(101+i)));
+  assert.equal(new Set(staff.reports.map(r=>r.group+"-"+r.number)).size,10);
+  assert.ok(staff.reports.every(r=>r.terms[0].rows.length===3));
   const person=staff.reports[0];
   const post=(role,revision,change)=>portal({username:"demo."+role,password,demo:true,revision,changes:[change]});
   const move={op:"student_edit",studentId:person.id,group:"Test room",name:"Moved",number:15};
@@ -19,11 +22,11 @@ test("three demo identities share only synthetic data and never call the network
   const next=await (await post("admin","0",move)).json();
   const student=await open("student");
   assert.equal(student.group,"Test room");
-  assert.equal(student.terms[0].rows[0].score,80);
+  assert.equal(student.terms[0].rows[0].score,85);
   assert.equal(student.reports,undefined);
-  const add={op:"student_add",code:"DEMO06",name:"Six",group:"Test room",number:16};
+  const add={op:"student_add",code:"DEMO111",name:"Six",group:"Test room",number:16};
   const updated=await (await post("admin",next.revision,add)).json();
-  assert.equal((await open("teacher")).reports.length,6);
+  assert.equal((await open("teacher")).reports.length,11);
   assert.equal((await post("admin",next.revision,add)).status,409);
   const grade={op:"edit",studentId:person.id,termId:"t2",id:person.terms[0].rows[0].id,subject:"ภาษาไทย",score:71};
   assert.equal((await post("admin",updated.revision,grade)).status,200);
@@ -31,7 +34,7 @@ test("three demo identities share only synthetic data and never call the network
   assert.equal((await portal({username:"demo.admin",password:"wrong"})).status,401);
   assert.equal((await lookup({username:"demo.admin",password}))[0],401);
   resetPractice();
-  assert.equal((await open("teacher")).reports.length,5);
+  assert.equal((await open("teacher")).reports.length,10);
   assert.equal(network.mock.callCount(),0);
 });
 
