@@ -13,7 +13,7 @@ try {
   const { default: App, StudentGrades, StaffGrades } = await server.ssrLoadModule("/src/App.jsx");
   const render = (component, props) => renderToStaticMarkup(React.createElement(component, props));
   const login = render(App);
-  for (const id of ["demo.student","demo.teacher","demo.admin"]) assert.ok(login.includes(id));
+  assert.doesNotMatch(login, /demo-login|บัญชีทดลอง|demo\.(student|teacher|admin)|BTADdemo26|เริ่มการทดลองใหม่|DEMO10[1-9]|DEMO110/);
   assert.match(login, /สำหรับนักเรียน ครู และผู้ดูแลระบบ/);
   assert.doesNotMatch(login, /ลงทะเบียน|ส่งงาน|เช็คชื่อ|เช็กชื่อ|เข้าสู่ระบบครู/);
   const state = {

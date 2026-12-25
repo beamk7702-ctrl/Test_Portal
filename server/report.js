@@ -32,7 +32,7 @@ export async function lookup(body) {
   const { username, password, changes, revision, demo } = body || {};
   if (typeof username !== 'string' || !username.trim() || typeof password !== 'string' || !password)
     return [400, { error: 'กรุณากรอกชื่อผู้ใช้และรหัสผ่าน' }];
-  if (/^demo\.(student|teacher|admin)$/i.test(username.trim())) return [401,{error:errors.auth[1]}];
+  if (/^demo(?:\.(student|teacher|admin)|10[1-9]|110)$/i.test(username.trim())) return [401,{error:errors.auth[1]}];
   const saving = changes !== undefined;
   const failure = [503, { error: saving ? 'ยังยืนยันผลไม่ได้ กรุณาเข้าสู่ระบบใหม่เพื่อตรวจข้อมูลก่อนลองอีกครั้ง' : 'โหลดผลการเรียนไม่ได้ กรุณาลองอีกครั้ง' }];
   if (saving && (!Array.isArray(changes) || !changes.length || changes.length > 500 ||

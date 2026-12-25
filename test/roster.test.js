@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { portal, resetPractice } from "../src/demo.js";
 import { lookup } from "../server/report.js";
 
-test("three demo identities share only synthetic data and never call the network",async t=>{
+test("demo identities share only synthetic data and never call the network",async t=>{
   const network=t.mock.method(globalThis,"fetch",async()=>{throw new Error("network");});
   resetPractice();
   const password="BTADdemo26";
@@ -14,6 +14,18 @@ test("three demo identities share only synthetic data and never call the network
   assert.deepEqual(staff.reports.map(r=>r.code),Array.from({length:10},(_,i)=>"DEMO"+(101+i)));
   assert.equal(new Set(staff.reports.map(r=>r.group+"-"+r.number)).size,10);
   assert.ok(staff.reports.every(r=>r.terms[0].rows.length===3));
+  for (const report of (await open("teacher")).reports) {
+    const username=report.code;
+    const one=await (await portal({username,password})).json();
+    assert.equal(one.role,undefined);
+    assert.equal(one.practice,true);
+    assert.equal(one.code,username);
+    assert.equal(one.reports,undefined);
+    assert.deepEqual(one.terms,report.terms);
+    assert.equal((await portal({username,password:"wrong"})).status,401);
+    assert.equal((await portal({username,password,demo:true,changes:[]})).status,403);
+    assert.equal((await lookup({username,password}))[0],401);
+  }
   const person=staff.reports[0];
   const post=(role,revision,change)=>portal({username:"demo."+role,password,demo:true,revision,changes:[change]});
   const move={op:"student_edit",studentId:person.id,group:"Test room",name:"Moved",number:15};

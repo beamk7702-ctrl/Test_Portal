@@ -1,5 +1,5 @@
 import Students from "./Students.jsx";
-import { portal, resetPractice } from "./demo.js";
+import { portal } from "./demo.js";
 import Admin from "./Admin.jsx";
 import React, { useState } from "react";
 import { AlertCircle, Eye, EyeOff, LogOut, Download, Printer } from "lucide-react";
@@ -60,15 +60,6 @@ function Login({ onLogin }) {
         </div>
         {error && <div className="sp-error" role="alert"><AlertCircle size={16} /> {error}</div>}
         <button type="submit" className="sp-btn-primary sp-login-submit" disabled={busy}>{busy ? "กำลังตรวจสอบ..." : "เข้าสู่ระบบ"}</button>
-        <details className="demo-login">
-          <summary>บัญชีทดลอง 3 บทบาท</summary>
-          <p>นักเรียน <b>demo.student</b><br/>ครู <b>demo.teacher</b><br/>แอดมิน <b>demo.admin</b></p>
-          <p>รหัสผ่านทดลอง <b>BTADdemo26</b></p>
-          <p>ใช้ข้อมูลสมมติเท่านั้น การทดลองจะอยู่ในแท็บนี้</p>
-          <button type="button" className="sp-btn-secondary" onClick={()=>{
-            if (window.confirm("ล้างเฉพาะข้อมูลทดลองและเริ่มต้นใหม่ในแท็บนี้?")) { resetPractice(); setError(""); }
-          }}>เริ่มการทดลองใหม่</button>
-        </details>
       </form>
     </div>
   );
@@ -592,8 +583,6 @@ function GlobalStyle() {
       .grade-editor input { max-width:100%; }
       .grade-editor .danger, .grade-errors { color:#ad2525; }
       .grade-errors { max-height:12rem; overflow:auto; }
-      .demo-login { border-top:1px solid var(--line); margin-top:18px; padding-top:12px; font-size:.88rem; }
-      .demo-login summary { color:var(--accent); cursor:pointer; }
       .practice-banner { padding:10px 14px; background:#fff4d5; color:#704500; border-radius:12px; margin-bottom:16px; }
       .roster-actions { margin:16px 0 4px; }
       .roster-form { padding:16px; border-radius:12px; background:var(--bg); margin:16px 0; }

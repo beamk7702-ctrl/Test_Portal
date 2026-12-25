@@ -77,7 +77,9 @@ function apply(state, change) {
 }
 
 export async function portal(body) {
-  const role = roles.get(body.username.trim().toLowerCase());
+  const login = body.username.trim().toLowerCase();
+  const studentCode = /^demo(?:10[1-9]|110)$/.test(login) ? login.toUpperCase() : null;
+  const role = studentCode ? "student" : roles.get(login);
   if (!role) return fetch("/api/grades",{
     method:"POST", headers:{"Content-Type":"application/json"},
     body:JSON.stringify(body), signal:AbortSignal.timeout(18000)
@@ -94,7 +96,8 @@ export async function portal(body) {
     try { sessionStorage.setItem(storageKey,JSON.stringify(state)); } catch {}
   }
   if (role==="student") {
-    state.students = state.students.slice(0,1);
+    state.students = state.students.filter(s=>s.studentCode===(studentCode ?? "DEMO101"));
+    if (state.students.length !== 1) return Response.json({error:"ไม่พบนักเรียนทดลอง"},{status:401});
     state.grades = state.grades.filter(g=>g.studentId===state.students[0].id);
   }
   return Response.json({...present({...state,role}),practice:true});
